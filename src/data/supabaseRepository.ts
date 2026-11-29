@@ -13,6 +13,7 @@ interface Row {
   season_info: string | null
   streaming_service: string | null
   genre: string | null
+  poster_path: string | null
   watch_together: boolean
   rotten_tomatoes_rating: number | null
   status: WatchItem['status']
@@ -28,6 +29,7 @@ function fromRow(row: Row): WatchItem {
     seasonInfo: row.season_info ?? undefined,
     streamingService: row.streaming_service ?? undefined,
     genre: row.genre ?? undefined,
+    posterPath: row.poster_path ?? undefined,
     watchTogether: row.watch_together,
     rottenTomatoesRating: row.rotten_tomatoes_rating ?? undefined,
     status: row.status,
@@ -43,6 +45,7 @@ function toInsertRow(item: NewWatchItem) {
     season_info: item.seasonInfo ?? null,
     streaming_service: item.streamingService ?? null,
     genre: item.genre ?? null,
+    poster_path: item.posterPath ?? null,
     watch_together: item.watchTogether,
     rotten_tomatoes_rating: item.rottenTomatoesRating ?? null,
     status: item.status ?? 'to_watch',
@@ -57,6 +60,7 @@ function toPatchRow(patch: Partial<WatchItem>) {
   if ('seasonInfo' in patch) row.season_info = patch.seasonInfo ?? null
   if ('streamingService' in patch) row.streaming_service = patch.streamingService ?? null
   if ('genre' in patch) row.genre = patch.genre ?? null
+  if ('posterPath' in patch) row.poster_path = patch.posterPath ?? null
   if ('watchTogether' in patch) row.watch_together = patch.watchTogether
   if ('rottenTomatoesRating' in patch) row.rotten_tomatoes_rating = patch.rottenTomatoesRating ?? null
   if ('status' in patch) row.status = patch.status

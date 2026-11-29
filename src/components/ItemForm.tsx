@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { getRottenTomatoesRating, hasOmdbKey } from '../services/omdb'
+import { getWatchProvider, hasTmdbKey, posterUrl, searchMulti, type TmdbSearchMatch } from '../services/tmdb'
 import type { Category, WatchItem, WatchStatus } from '../types'
 
 export interface ItemFormValues {
@@ -7,6 +9,7 @@ export interface ItemFormValues {
   seasonInfo: string
   streamingService: string
   genre: string
+  posterPath: string
   watchTogether: boolean
   rottenTomatoesRating: string
   status: WatchStatus
@@ -20,6 +23,7 @@ function toValues(item?: WatchItem): ItemFormValues {
     seasonInfo: item?.seasonInfo ?? '',
     streamingService: item?.streamingService ?? '',
     genre: item?.genre ?? '',
+    posterPath: item?.posterPath ?? '',
     watchTogether: item?.watchTogether ?? false,
     rottenTomatoesRating: item?.rottenTomatoesRating?.toString() ?? '',
     status: item?.status ?? 'to_watch',
@@ -35,9 +39,68 @@ interface Props {
 
 export function ItemForm({ item, onCancel, onSave }: Props) {
   const [values, setValues] = useState<ItemFormValues>(() => toValues(item))
+  const [suggestions, setSuggestions] = useState<TmdbSearchMatch[]>([])
+  const [searching, setSearching] = useState(false)
+  const skipNextSearch = useRef(false)
 
   const set = <K extends keyof ItemFormValues>(key: K, value: ItemFormValues[K]) =>
     setValues((prev) => ({ ...prev, [key]: value }))
+
+  useEffect(() => {
+    if (skipNextSearch.current) {
+      skipNextSearch.current = false
+      return
+    }
+    if (!hasTmdbKey() || values.title.trim().length < 2) {
+      setSuggestions([])
+      return
+    }
+    let cancelled = false
+    setSearching(true)
+    const timer = setTimeout(async () => {
+      try {
+        const results = await searchMulti(values.title.trim())
+        if (!cancelled) setSuggestions(results)
+      } catch {
+        if (!cancelled) setSuggestions([])
+      } finally {
+        if (!cancelled) setSearching(false)
+      }
+    }, 350)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [values.title])
+
+  const handleSelect = async (match: TmdbSearchMatch) => {
+    skipNextSearch.current = true
+    setSuggestions([])
+    setValues((prev) => ({
+      ...prev,
+      title: match.title,
+      category: match.category,
+      genre: match.genre ?? prev.genre,
+      posterPath: match.posterPath ?? prev.posterPath,
+    }))
+
+    try {
+      const service = await getWatchProvider(match.id, match.category)
+      if (service) set('streamingService', service)
+    } catch {
+      // best-effort — leave streaming service blank if this fails
+    }
+
+    if (hasOmdbKey()) {
+      try {
+        const rating = await getRottenTomatoesRating(match.title, match.year)
+        if (typeof rating === 'number') set('rottenTomatoesRating', String(rating))
+      } catch {
+        // best-effort — OMDb often has no RT score on file anyway
+      }
+    }
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -53,15 +116,60 @@ export function ItemForm({ item, onCancel, onSave }: Props) {
       >
         <h2 className="text-lg font-semibold">{item ? 'Edit title' : 'Add something to watch'}</h2>
 
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="relative flex flex-col gap-1 text-sm">
           Title
-          <input
-            autoFocus
-            required
-            value={values.title}
-            onChange={(e) => set('title', e.target.value)}
-            className="rounded-lg bg-slate-900 px-3 py-2 outline-none ring-1 ring-slate-600 focus:ring-indigo-400"
-          />
+          <div className="flex items-center gap-2">
+            {values.posterPath && (
+              <img
+                src={posterUrl(values.posterPath, 'w92')}
+                alt=""
+                className="h-10 w-7 shrink-0 rounded object-cover"
+              />
+            )}
+            <input
+              autoFocus
+              required
+              autoComplete="off"
+              value={values.title}
+              onChange={(e) => {
+                set('title', e.target.value)
+                set('posterPath', '')
+              }}
+              placeholder={hasTmdbKey() ? 'Start typing to search…' : undefined}
+              className="w-full rounded-lg bg-slate-900 px-3 py-2 outline-none ring-1 ring-slate-600 focus:ring-indigo-400"
+            />
+          </div>
+          {(searching || suggestions.length > 0) && (
+            <ul className="absolute top-full z-10 mt-1 w-full overflow-hidden rounded-lg bg-slate-900 shadow-lg ring-1 ring-slate-600">
+              {searching && suggestions.length === 0 && (
+                <li className="px-3 py-2 text-xs text-slate-400">Searching…</li>
+              )}
+              {suggestions.map((match) => (
+                <li key={`${match.category}-${match.id}`}>
+                  <button
+                    type="button"
+                    onClick={() => handleSelect(match)}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-700"
+                  >
+                    {match.posterPath ? (
+                      <img src={posterUrl(match.posterPath, 'w92')} alt="" className="h-10 w-7 shrink-0 rounded object-cover" />
+                    ) : (
+                      <span className="flex h-10 w-7 shrink-0 items-center justify-center rounded bg-slate-700 text-xs">
+                        {match.category === 'movie' ? '🎬' : '📺'}
+                      </span>
+                    )}
+                    <span className="flex-1">
+                      {match.title}
+                      {match.year && <span className="text-slate-400"> ({match.year})</span>}
+                    </span>
+                    <span className="rounded bg-slate-700 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-300">
+                      {match.category === 'movie' ? 'Movie' : 'TV'}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </label>
 
         <div className="flex gap-3">
