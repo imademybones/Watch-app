@@ -1,8 +1,8 @@
-import type { Category, WatchStatus } from '../types'
+import type { WatchStatus } from '../types'
 
 export interface Filters {
   search: string
-  category: Category | 'all'
+  category: 'all' | 'tv' | 'movie' | 'documentary'
   status: WatchStatus | 'all'
   together: 'all' | 'together' | 'separate'
   genre: string
@@ -33,6 +33,7 @@ export function FilterBar({ filters, genres, services, onChange }: Props) {
         <option value="all">All types</option>
         <option value="tv">TV shows</option>
         <option value="movie">Movies</option>
+        <option value="documentary">Documentaries</option>
       </select>
       <select value={filters.status} onChange={(e) => set('status', e.target.value as Filters['status'])} className={selectClass}>
         <option value="all">Any status</option>
