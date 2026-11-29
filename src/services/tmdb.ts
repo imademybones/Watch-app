@@ -105,10 +105,38 @@ interface TmdbWatchProviderRegion {
   free?: { provider_name: string }[]
 }
 
+// Trailing qualifiers TMDB appends to list the same service's various tiers
+// and bundling channels (e.g. "Paramount Plus Premium", "Paramount+ Amazon
+// Channel") as separate entries. Stripped so those collapse to one chip.
+const PROVIDER_QUALIFIER = /\s*(with ads|standard with ads|basic with ads|premium|apple tv channel|amazon channel)\s*$/i
+
+function canonicalProviderName(name: string): string {
+  let base = name
+  let prev: string
+  do {
+    prev = base
+    base = base.replace(PROVIDER_QUALIFIER, '').trim()
+  } while (base !== prev)
+  return base
+}
+
+/** Collapses tier/bundle variants of the same service into one representative name. */
+function dedupeProviders(names: string[]): string[] {
+  const best = new Map<string, string>()
+  for (const name of names) {
+    const base = canonicalProviderName(name)
+    const key = base.toLowerCase().replace(/\+/g, ' plus').replace(/\s+/g, ' ').trim()
+    const existing = best.get(key)
+    if (!existing || base.length < existing.length) best.set(key, base)
+  }
+  return Array.from(best.values()).sort()
+}
+
 /**
  * Returns every streaming provider for the given region, preferring flat-rate
  * (subscription) options; falls back to ad-supported, then free, only if the
- * preferred tier has nothing. Providers within a tier are deduped and sorted.
+ * preferred tier has nothing. Tier/bundle variants of the same service (e.g.
+ * "Paramount Plus Premium" vs "Paramount+ Amazon Channel") collapse to one entry.
  */
 export async function getWatchProviders(id: number, category: Category): Promise<string[]> {
   const path = category === 'movie' ? `/movie/${id}/watch/providers` : `/tv/${id}/watch/providers`
@@ -116,7 +144,7 @@ export async function getWatchProviders(id: number, category: Category): Promise
   const region = data.results[REGION]
   if (!region) return []
   const tier = region.flatrate?.length ? region.flatrate : region.ads?.length ? region.ads : (region.free ?? [])
-  return Array.from(new Set(tier.map((p) => p.provider_name))).sort()
+  return dedupeProviders(tier.map((p) => p.provider_name))
 }
 
 interface TmdbMultiResult {
