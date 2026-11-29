@@ -76,11 +76,17 @@ interface TmdbSearchResult {
   poster_path: string | null
 }
 
-/** Finds the best TMDB match for a title, searching movies or TV as appropriate. */
+/**
+ * Finds the best TMDB match for a title, searching movies or TV as appropriate.
+ * Prefers an exact (case-insensitive) title match over TMDB's top-ranked result,
+ * since the most popular match for a common word (e.g. "Arnold", "Mary") is
+ * often a different, unrelated title — ranking is by popularity, not relevance.
+ */
 export async function searchTitle(title: string, category: Category): Promise<TmdbMatch | undefined> {
   const path = category === 'movie' ? '/search/movie' : '/search/tv'
   const data = await tmdbFetch<{ results: TmdbSearchResult[] }>(path, { query: title })
-  const top = data.results[0]
+  const normalized = title.trim().toLowerCase()
+  const top = data.results.find((r) => (r.title ?? r.name ?? '').trim().toLowerCase() === normalized) ?? data.results[0]
   if (!top) return undefined
   const genres = await loadGenres()
   const genreName = top.genre_ids.map((id) => genres[category].get(id)).find(Boolean)
