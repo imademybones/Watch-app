@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { nextStatus } from '../statusUtils'
+import { posterUrl } from '../services/tmdb'
 import type { WatchItem } from '../types'
 import { StatusBadge } from './StatusBadge'
 
@@ -27,32 +28,45 @@ export function ItemCard({ item, canEnrich, onUpdate, onDelete, onEdit, onEnrich
   return (
     <li className="flex flex-col gap-3 rounded-xl border border-slate-700/60 bg-slate-800/60 p-4 shadow-sm">
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <h3 className="text-base font-semibold text-slate-50">{item.title}</h3>
-          <div className="mt-1 flex flex-wrap gap-1.5 text-xs text-slate-300">
-            <span className="rounded bg-slate-700 px-1.5 py-0.5 uppercase tracking-wide">
-              {item.category === 'tv' ? 'TV' : 'Movie'}
+        <div className="flex gap-3">
+          {item.posterPath ? (
+            <img
+              src={posterUrl(item.posterPath)}
+              alt=""
+              className="h-20 w-14 shrink-0 rounded object-cover"
+            />
+          ) : (
+            <span className="flex h-20 w-14 shrink-0 items-center justify-center rounded bg-slate-700 text-xl">
+              {item.category === 'tv' ? '📺' : '🎬'}
             </span>
-            {item.seasonInfo && <span className="rounded bg-slate-700 px-1.5 py-0.5">{item.seasonInfo}</span>}
-            {item.genre && <span className="rounded bg-slate-700 px-1.5 py-0.5">{item.genre}</span>}
-            {item.streamingService && (
-              <span className="rounded bg-indigo-700/70 px-1.5 py-0.5">{item.streamingService}</span>
-            )}
-            {typeof item.rottenTomatoesRating === 'number' && (
-              <span className="rounded bg-rose-700/70 px-1.5 py-0.5">🍅 {item.rottenTomatoesRating}%</span>
-            )}
+          )}
+          <div>
+            <h3 className="text-base font-semibold text-slate-50">{item.title}</h3>
+            <div className="mt-1 flex flex-wrap gap-1.5 text-xs text-slate-300">
+              <span className="rounded bg-slate-700 px-1.5 py-0.5 uppercase tracking-wide">
+                {item.category === 'tv' ? 'TV' : 'Movie'}
+              </span>
+              {item.seasonInfo && <span className="rounded bg-slate-700 px-1.5 py-0.5">{item.seasonInfo}</span>}
+              {item.genre && <span className="rounded bg-slate-700 px-1.5 py-0.5">{item.genre}</span>}
+              {item.streamingService && (
+                <span className="rounded bg-indigo-700/70 px-1.5 py-0.5">{item.streamingService}</span>
+              )}
+              {typeof item.rottenTomatoesRating === 'number' && (
+                <span className="rounded bg-rose-700/70 px-1.5 py-0.5">🍅 {item.rottenTomatoesRating}%</span>
+              )}
+            </div>
+            {item.notes && <p className="mt-1 text-xs text-slate-400">{item.notes}</p>}
           </div>
-          {item.notes && <p className="mt-1 text-xs text-slate-400">{item.notes}</p>}
         </div>
         <button
           type="button"
           onClick={() => onUpdate({ watchTogether: !item.watchTogether })}
-          title={item.watchTogether ? 'Watching together' : 'Mark as watch-together'}
+          title={item.watchTogether ? 'Watching together — tap for solo' : 'Watching solo — tap for together'}
           className={`shrink-0 rounded-full p-2 text-lg transition ${
             item.watchTogether ? 'bg-pink-600/80' : 'bg-slate-700 opacity-60 hover:opacity-100'
           }`}
         >
-          👫
+          {item.watchTogether ? '👫' : '🧍'}
         </button>
       </div>
 

@@ -10,6 +10,7 @@ export interface EnrichmentResult {
   genre?: string
   streamingService?: string
   rottenTomatoesRating?: number
+  posterPath?: string
 }
 
 /** Fetches whatever metadata is available for an item, given whichever API keys are configured. */
@@ -21,6 +22,7 @@ export async function enrichItem(item: Pick<WatchItem, 'title' | 'category'>): P
       const data = await enrichFromTmdb(item.title, item.category)
       result.genre = data?.genre
       result.streamingService = data?.streamingService
+      result.posterPath = data?.posterPath
     } catch (err) {
       console.warn(`TMDB lookup failed for "${item.title}"`, err)
     }

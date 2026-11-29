@@ -10,6 +10,8 @@ export interface WatchItem {
   seasonInfo?: string
   streamingService?: string
   genre?: string
+  /** TMDB poster path, e.g. "/abc123.jpg" — combine with a size via posterUrl(). */
+  posterPath?: string
   watchTogether: boolean
   /** Rotten Tomatoes score, 0-100. */
   rottenTomatoesRating?: number

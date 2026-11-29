@@ -11,12 +11,16 @@ create table if not exists public.watch_items (
   season_info text,
   streaming_service text,
   genre text,
+  poster_path text,
   watch_together boolean not null default false,
   rotten_tomatoes_rating integer check (rotten_tomatoes_rating between 0 and 100),
   status text not null default 'to_watch' check (status in ('to_watch', 'watching', 'watched')),
   notes text,
   added_at timestamptz not null default now()
 );
+
+-- Safe to re-run against a table created from an earlier version of this script.
+alter table public.watch_items add column if not exists poster_path text;
 
 alter table public.watch_items enable row level security;
 

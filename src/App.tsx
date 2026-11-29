@@ -31,6 +31,7 @@ function fromFormValues(values: ItemFormValues) {
     seasonInfo: values.category === 'tv' && values.seasonInfo.trim() ? values.seasonInfo.trim() : undefined,
     streamingService: values.streamingService.trim() || undefined,
     genre: values.genre.trim() || undefined,
+    posterPath: values.posterPath.trim() || undefined,
     watchTogether: values.watchTogether,
     rottenTomatoesRating: values.rottenTomatoesRating.trim() && !Number.isNaN(rating) ? rating : undefined,
     status: values.status,
@@ -117,6 +118,7 @@ export default function App() {
     if (result.genre) patch.genre = result.genre
     if (result.streamingService) patch.streamingService = result.streamingService
     if (typeof result.rottenTomatoesRating === 'number') patch.rottenTomatoesRating = result.rottenTomatoesRating
+    if (result.posterPath) patch.posterPath = result.posterPath
     if (Object.keys(patch).length > 0) {
       await repository.updateItem(item.id, patch)
       await refresh()

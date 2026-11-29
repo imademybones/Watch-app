@@ -20,8 +20,22 @@ export interface TmdbEnrichment {
   posterPath?: string
 }
 
+export interface TmdbSearchMatch {
+  id: number
+  category: Category
+  title: string
+  year?: string
+  genre?: string
+  posterPath?: string
+}
+
 export function hasTmdbKey(): boolean {
   return Boolean(API_KEY)
+}
+
+/** Builds a full poster image URL from a stored TMDB poster path. */
+export function posterUrl(path: string | undefined, size: 'w92' | 'w154' | 'w185' | 'w342' = 'w154'): string | undefined {
+  return path ? `https://image.tmdb.org/t/p/${size}${path}` : undefined
 }
 
 async function tmdbFetch<T>(path: string, params: Record<string, string> = {}): Promise<T> {
@@ -93,6 +107,39 @@ export async function getWatchProvider(id: number, category: Category): Promise<
   if (!region) return undefined
   const provider = region.flatrate?.[0] ?? region.ads?.[0] ?? region.free?.[0]
   return provider?.provider_name
+}
+
+interface TmdbMultiResult {
+  id: number
+  media_type: 'movie' | 'tv' | 'person'
+  title?: string
+  name?: string
+  release_date?: string
+  first_air_date?: string
+  genre_ids?: number[]
+  poster_path: string | null
+}
+
+/** Searches movies and TV shows together, for a title-entry typeahead. */
+export async function searchMulti(query: string): Promise<TmdbSearchMatch[]> {
+  const data = await tmdbFetch<{ results: TmdbMultiResult[] }>('/search/multi', { query })
+  const genres = await loadGenres()
+  return data.results
+    .filter((r): r is TmdbMultiResult & { media_type: 'movie' | 'tv' } => r.media_type === 'movie' || r.media_type === 'tv')
+    .slice(0, 8)
+    .map((r) => {
+      const category: Category = r.media_type === 'movie' ? 'movie' : 'tv'
+      const date = r.release_date ?? r.first_air_date
+      const genreName = r.genre_ids?.map((id) => genres[category].get(id)).find(Boolean)
+      return {
+        id: r.id,
+        category,
+        title: r.title ?? r.name ?? query,
+        year: date ? date.slice(0, 4) : undefined,
+        genre: genreName,
+        posterPath: r.poster_path ?? undefined,
+      }
+    })
 }
 
 /** Looks up genre + current streaming provider for a title. Data courtesy of JustWatch, via TMDB. */
