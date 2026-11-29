@@ -20,6 +20,13 @@ create table if not exists public.watch_items (
 
 alter table public.watch_items enable row level security;
 
+-- RLS policies (below) only filter *which rows* a role can see once it already
+-- has table-level access — they don't grant that access themselves. Without
+-- these grants, Postgres rejects every request with "permission denied for
+-- table watch_items" (42501), no matter how permissive the policies are.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.watch_items to anon, authenticated;
+
 -- Anyone with the project's anon key (i.e. anyone running this app with your
 -- .env.local values) can read and write. There's no per-user login, so treat
 -- the anon key like a shared household password, not a public secret.
