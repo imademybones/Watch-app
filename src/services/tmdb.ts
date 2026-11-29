@@ -16,7 +16,7 @@ export interface TmdbMatch {
 
 export interface TmdbEnrichment {
   genre?: string
-  streamingService?: string
+  streamingServices?: string[]
   posterPath?: string
 }
 
@@ -105,14 +105,18 @@ interface TmdbWatchProviderRegion {
   free?: { provider_name: string }[]
 }
 
-/** Returns the first flat-rate (subscription) streaming provider for the given region. */
-export async function getWatchProvider(id: number, category: Category): Promise<string | undefined> {
+/**
+ * Returns every streaming provider for the given region, preferring flat-rate
+ * (subscription) options; falls back to ad-supported, then free, only if the
+ * preferred tier has nothing. Providers within a tier are deduped and sorted.
+ */
+export async function getWatchProviders(id: number, category: Category): Promise<string[]> {
   const path = category === 'movie' ? `/movie/${id}/watch/providers` : `/tv/${id}/watch/providers`
   const data = await tmdbFetch<{ results: Record<string, TmdbWatchProviderRegion> }>(path)
   const region = data.results[REGION]
-  if (!region) return undefined
-  const provider = region.flatrate?.[0] ?? region.ads?.[0] ?? region.free?.[0]
-  return provider?.provider_name
+  if (!region) return []
+  const tier = region.flatrate?.length ? region.flatrate : region.ads?.length ? region.ads : (region.free ?? [])
+  return Array.from(new Set(tier.map((p) => p.provider_name))).sort()
 }
 
 interface TmdbMultiResult {
@@ -148,10 +152,10 @@ export async function searchMulti(query: string): Promise<TmdbSearchMatch[]> {
     })
 }
 
-/** Looks up genre + current streaming provider for a title. Data courtesy of JustWatch, via TMDB. */
+/** Looks up genre + current streaming providers for a title. Data courtesy of JustWatch, via TMDB. */
 export async function enrichFromTmdb(title: string, category: Category): Promise<TmdbEnrichment | undefined> {
   const match = await searchTitle(title, category)
   if (!match) return undefined
-  const streamingService = await getWatchProvider(match.id, category)
-  return { genre: match.genre, streamingService, posterPath: match.posterPath }
+  const streamingServices = await getWatchProviders(match.id, category)
+  return { genre: match.genre, streamingServices, posterPath: match.posterPath }
 }

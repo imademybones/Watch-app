@@ -8,7 +8,7 @@ export interface WatchItem {
   category: Category
   /** Free text, e.g. "Season 2", "Seasons 2-3", "All 6 seasons". TV only. */
   seasonInfo?: string
-  streamingService?: string
+  streamingServices?: string[]
   genre?: string
   /** TMDB poster path, e.g. "/abc123.jpg" — combine with a size via posterUrl(). */
   posterPath?: string

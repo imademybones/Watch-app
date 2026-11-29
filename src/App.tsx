@@ -29,7 +29,7 @@ function fromFormValues(values: ItemFormValues) {
     title: values.title.trim(),
     category: values.category,
     seasonInfo: values.category === 'tv' && values.seasonInfo.trim() ? values.seasonInfo.trim() : undefined,
-    streamingService: values.streamingService.trim() || undefined,
+    streamingServices: splitServices(values.streamingServices),
     genre: values.genre.trim() || undefined,
     posterPath: values.posterPath.trim() || undefined,
     watchTogether: values.watchTogether,
@@ -80,7 +80,7 @@ export default function App() {
   }, [])
 
   const genres = useMemo(() => dedupe(items.map((i) => i.genre)), [items])
-  const services = useMemo(() => dedupe(items.map((i) => i.streamingService)), [items])
+  const services = useMemo(() => dedupe(items.flatMap((i) => i.streamingServices ?? [])), [items])
 
   const visible = useMemo(() => {
     return items
@@ -90,7 +90,7 @@ export default function App() {
         if (filters.together === 'together' && !item.watchTogether) return false
         if (filters.together === 'separate' && item.watchTogether) return false
         if (filters.genre && item.genre !== filters.genre) return false
-        if (filters.service && item.streamingService !== filters.service) return false
+        if (filters.service && !item.streamingServices?.includes(filters.service)) return false
         if (filters.search && !item.title.toLowerCase().includes(filters.search.toLowerCase())) return false
         return true
       })
@@ -116,7 +116,7 @@ export default function App() {
     const result = await enrichItem(item)
     const patch: Partial<WatchItem> = {}
     if (result.genre) patch.genre = result.genre
-    if (result.streamingService) patch.streamingService = result.streamingService
+    if (result.streamingServices?.length) patch.streamingServices = result.streamingServices
     if (typeof result.rottenTomatoesRating === 'number') patch.rottenTomatoesRating = result.rottenTomatoesRating
     if (result.posterPath) patch.posterPath = result.posterPath
     if (Object.keys(patch).length > 0) {
@@ -206,4 +206,12 @@ export default function App() {
 
 function dedupe(values: (string | undefined)[]): string[] {
   return Array.from(new Set(values.filter((v): v is string => Boolean(v)))).sort()
+}
+
+function splitServices(value: string): string[] | undefined {
+  const services = value
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return services.length > 0 ? services : undefined
 }

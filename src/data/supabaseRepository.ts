@@ -11,7 +11,7 @@ interface Row {
   title: string
   category: WatchItem['category']
   season_info: string | null
-  streaming_service: string | null
+  streaming_services: string[] | null
   genre: string | null
   poster_path: string | null
   watch_together: boolean
@@ -27,7 +27,7 @@ function fromRow(row: Row): WatchItem {
     title: row.title,
     category: row.category,
     seasonInfo: row.season_info ?? undefined,
-    streamingService: row.streaming_service ?? undefined,
+    streamingServices: row.streaming_services?.length ? row.streaming_services : undefined,
     genre: row.genre ?? undefined,
     posterPath: row.poster_path ?? undefined,
     watchTogether: row.watch_together,
@@ -43,7 +43,7 @@ function toInsertRow(item: NewWatchItem) {
     title: item.title,
     category: item.category,
     season_info: item.seasonInfo ?? null,
-    streaming_service: item.streamingService ?? null,
+    streaming_services: item.streamingServices?.length ? item.streamingServices : null,
     genre: item.genre ?? null,
     poster_path: item.posterPath ?? null,
     watch_together: item.watchTogether,
@@ -58,7 +58,7 @@ function toPatchRow(patch: Partial<WatchItem>) {
   if ('title' in patch) row.title = patch.title
   if ('category' in patch) row.category = patch.category
   if ('seasonInfo' in patch) row.season_info = patch.seasonInfo ?? null
-  if ('streamingService' in patch) row.streaming_service = patch.streamingService ?? null
+  if ('streamingServices' in patch) row.streaming_services = patch.streamingServices?.length ? patch.streamingServices : null
   if ('genre' in patch) row.genre = patch.genre ?? null
   if ('posterPath' in patch) row.poster_path = patch.posterPath ?? null
   if ('watchTogether' in patch) row.watch_together = patch.watchTogether
