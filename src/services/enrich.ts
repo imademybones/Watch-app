@@ -8,7 +8,7 @@ export function hasAnyApiKey(): boolean {
 
 export interface EnrichmentResult {
   genre?: string
-  streamingService?: string
+  streamingServices?: string[]
   rottenTomatoesRating?: number
   posterPath?: string
 }
@@ -21,7 +21,7 @@ export async function enrichItem(item: Pick<WatchItem, 'title' | 'category'>): P
     try {
       const data = await enrichFromTmdb(item.title, item.category)
       result.genre = data?.genre
-      result.streamingService = data?.streamingService
+      result.streamingServices = data?.streamingServices
       result.posterPath = data?.posterPath
     } catch (err) {
       console.warn(`TMDB lookup failed for "${item.title}"`, err)

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { getRottenTomatoesRating, hasOmdbKey } from '../services/omdb'
-import { getWatchProvider, hasTmdbKey, posterUrl, searchMulti, type TmdbSearchMatch } from '../services/tmdb'
+import { getWatchProviders, hasTmdbKey, posterUrl, searchMulti, type TmdbSearchMatch } from '../services/tmdb'
 import type { Category, WatchItem, WatchStatus } from '../types'
 
 export interface ItemFormValues {
   title: string
   category: Category
   seasonInfo: string
-  streamingService: string
+  /** Comma-separated in the UI; split into an array on save. */
+  streamingServices: string
   genre: string
   posterPath: string
   watchTogether: boolean
@@ -21,7 +22,7 @@ function toValues(item?: WatchItem): ItemFormValues {
     title: item?.title ?? '',
     category: item?.category ?? 'movie',
     seasonInfo: item?.seasonInfo ?? '',
-    streamingService: item?.streamingService ?? '',
+    streamingServices: item?.streamingServices?.join(', ') ?? '',
     genre: item?.genre ?? '',
     posterPath: item?.posterPath ?? '',
     watchTogether: item?.watchTogether ?? false,
@@ -86,10 +87,10 @@ export function ItemForm({ item, onCancel, onSave }: Props) {
     }))
 
     try {
-      const service = await getWatchProvider(match.id, match.category)
-      if (service) set('streamingService', service)
+      const services = await getWatchProviders(match.id, match.category)
+      if (services.length > 0) set('streamingServices', services.join(', '))
     } catch {
-      // best-effort — leave streaming service blank if this fails
+      // best-effort — leave streaming services blank if this fails
     }
 
     if (hasOmdbKey()) {
@@ -212,11 +213,11 @@ export function ItemForm({ item, onCancel, onSave }: Props) {
 
         <div className="flex gap-3">
           <label className="flex flex-1 flex-col gap-1 text-sm">
-            Streaming service
+            Streaming service(s)
             <input
-              placeholder="e.g. Netflix"
-              value={values.streamingService}
-              onChange={(e) => set('streamingService', e.target.value)}
+              placeholder="e.g. Netflix, Disney Plus"
+              value={values.streamingServices}
+              onChange={(e) => set('streamingServices', e.target.value)}
               className="rounded-lg bg-slate-900 px-3 py-2 ring-1 ring-slate-600"
             />
           </label>

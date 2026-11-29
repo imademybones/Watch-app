@@ -1,6 +1,6 @@
 # Waddayawannawatch
 
-A shared watchlist PWA for tracking TV shows and movies you want to watch — together or separately. Tracks category, season(s), streaming service, genre, poster artwork, a "watch together" toggle, Rotten Tomatoes rating, and watch status (to watch / watching / watched). Adding a title searches TMDB as you type (needs the TMDB key below) so you can pick the right one instead of typing everything by hand.
+A shared watchlist PWA for tracking TV shows and movies you want to watch — together or separately. Tracks category, season(s), streaming service(s), genre, poster artwork, a "watch together" toggle, Rotten Tomatoes rating, and watch status (to watch / watching / watched). Adding a title searches TMDB as you type (needs the TMDB key below) so you can pick the right one instead of typing everything by hand.
 
 ## Running it
 
@@ -36,11 +36,7 @@ By default every item you add has blank genre / streaming service / rating field
 
 Neither key is required — the app works fully without them, you just do that part manually. With a TMDB key set, the title field on the "Add" form searches as you type and picking a result fills in category, genre, poster, and (best-effort) streaming service and Rotten Tomatoes rating all at once.
 
-**If you already created the Supabase table before this feature was added**, it's missing the `poster_path` column — run this once in the SQL editor (also included in `supabase/schema.sql` for anyone setting up fresh):
-
-```sql
-alter table public.watch_items add column if not exists poster_path text;
-```
+**If you already created the Supabase table before poster artwork or multiple streaming services were added**, just re-run [`supabase/schema.sql`](./supabase/schema.sql) in the SQL editor — it's safe to run again and will add the missing columns and migrate your existing data.
 
 ## Data storage
 

@@ -48,9 +48,11 @@ export function ItemCard({ item, canEnrich, onUpdate, onDelete, onEdit, onEnrich
               </span>
               {item.seasonInfo && <span className="rounded bg-slate-700 px-1.5 py-0.5">{item.seasonInfo}</span>}
               {item.genre && <span className="rounded bg-slate-700 px-1.5 py-0.5">{item.genre}</span>}
-              {item.streamingService && (
-                <span className="rounded bg-indigo-700/70 px-1.5 py-0.5">{item.streamingService}</span>
-              )}
+              {item.streamingServices?.map((service) => (
+                <span key={service} className="rounded bg-indigo-700/70 px-1.5 py-0.5">
+                  {service}
+                </span>
+              ))}
               {typeof item.rottenTomatoesRating === 'number' && (
                 <span className="rounded bg-rose-700/70 px-1.5 py-0.5">🍅 {item.rottenTomatoesRating}%</span>
               )}

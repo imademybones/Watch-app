@@ -9,7 +9,7 @@ create table if not exists public.watch_items (
   title text not null,
   category text not null check (category in ('tv', 'movie')),
   season_info text,
-  streaming_service text,
+  streaming_services text[] not null default '{}',
   genre text,
   poster_path text,
   watch_together boolean not null default false,
@@ -21,6 +21,21 @@ create table if not exists public.watch_items (
 
 -- Safe to re-run against a table created from an earlier version of this script.
 alter table public.watch_items add column if not exists poster_path text;
+alter table public.watch_items add column if not exists streaming_services text[] not null default '{}';
+
+-- One-time backfill from the old single-value column, if it's still there.
+-- Only touches rows that haven't been migrated yet (still the empty default).
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'watch_items' and column_name = 'streaming_service'
+  ) then
+    update public.watch_items
+      set streaming_services = array[streaming_service]
+      where streaming_service is not null and streaming_services = '{}';
+  end if;
+end $$;
 
 alter table public.watch_items enable row level security;
 
