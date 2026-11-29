@@ -1,0 +1,104 @@
+import type { Category } from '../types'
+
+const API_KEY = import.meta.env.VITE_TMDB_API_KEY as string | undefined
+const BASE_URL = 'https://api.themoviedb.org/3'
+
+/** Two-letter region code used for watch-provider lookups. */
+const REGION = (import.meta.env.VITE_WATCH_REGION as string | undefined) ?? 'US'
+
+export interface TmdbMatch {
+  id: number
+  category: Category
+  title: string
+  genre?: string
+  posterPath?: string
+}
+
+export interface TmdbEnrichment {
+  genre?: string
+  streamingService?: string
+  posterPath?: string
+}
+
+export function hasTmdbKey(): boolean {
+  return Boolean(API_KEY)
+}
+
+async function tmdbFetch<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+  if (!API_KEY) throw new Error('VITE_TMDB_API_KEY is not set')
+  const url = new URL(`${BASE_URL}${path}`)
+  url.searchParams.set('api_key', API_KEY)
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value)
+  const res = await fetch(url.toString())
+  if (!res.ok) throw new Error(`TMDB request failed: ${res.status}`)
+  return res.json() as Promise<T>
+}
+
+interface TmdbGenre {
+  id: number
+  name: string
+}
+
+let genreCache: Record<Category, Map<number, string>> | undefined
+
+async function loadGenres(): Promise<Record<Category, Map<number, string>>> {
+  if (genreCache) return genreCache
+  const [movieGenres, tvGenres] = await Promise.all([
+    tmdbFetch<{ genres: TmdbGenre[] }>('/genre/movie/list'),
+    tmdbFetch<{ genres: TmdbGenre[] }>('/genre/tv/list'),
+  ])
+  genreCache = {
+    movie: new Map(movieGenres.genres.map((g) => [g.id, g.name])),
+    tv: new Map(tvGenres.genres.map((g) => [g.id, g.name])),
+  }
+  return genreCache
+}
+
+interface TmdbSearchResult {
+  id: number
+  title?: string
+  name?: string
+  genre_ids: number[]
+  poster_path: string | null
+}
+
+/** Finds the best TMDB match for a title, searching movies or TV as appropriate. */
+export async function searchTitle(title: string, category: Category): Promise<TmdbMatch | undefined> {
+  const path = category === 'movie' ? '/search/movie' : '/search/tv'
+  const data = await tmdbFetch<{ results: TmdbSearchResult[] }>(path, { query: title })
+  const top = data.results[0]
+  if (!top) return undefined
+  const genres = await loadGenres()
+  const genreName = top.genre_ids.map((id) => genres[category].get(id)).find(Boolean)
+  return {
+    id: top.id,
+    category,
+    title: top.title ?? top.name ?? title,
+    genre: genreName,
+    posterPath: top.poster_path ?? undefined,
+  }
+}
+
+interface TmdbWatchProviderRegion {
+  flatrate?: { provider_name: string }[]
+  ads?: { provider_name: string }[]
+  free?: { provider_name: string }[]
+}
+
+/** Returns the first flat-rate (subscription) streaming provider for the given region. */
+export async function getWatchProvider(id: number, category: Category): Promise<string | undefined> {
+  const path = category === 'movie' ? `/movie/${id}/watch/providers` : `/tv/${id}/watch/providers`
+  const data = await tmdbFetch<{ results: Record<string, TmdbWatchProviderRegion> }>(path)
+  const region = data.results[REGION]
+  if (!region) return undefined
+  const provider = region.flatrate?.[0] ?? region.ads?.[0] ?? region.free?.[0]
+  return provider?.provider_name
+}
+
+/** Looks up genre + current streaming provider for a title. Data courtesy of JustWatch, via TMDB. */
+export async function enrichFromTmdb(title: string, category: Category): Promise<TmdbEnrichment | undefined> {
+  const match = await searchTitle(title, category)
+  if (!match) return undefined
+  const streamingService = await getWatchProvider(match.id, category)
+  return { genre: match.genre, streamingService, posterPath: match.posterPath }
+}

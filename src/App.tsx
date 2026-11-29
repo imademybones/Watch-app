@@ -1,0 +1,154 @@
+import { useMemo, useState } from 'react'
+import { FilterBar, type Filters } from './components/FilterBar'
+import { ItemCard } from './components/ItemCard'
+import { ItemForm, type ItemFormValues } from './components/ItemForm'
+import { hasAnyApiKey, enrichItem } from './services/enrich'
+import { addItem, deleteItem, ensureSeeded, getItems, updateItem } from './storage'
+import type { WatchItem } from './types'
+
+const STATUS_ORDER = { to_watch: 0, watching: 1, watched: 2 } as const
+
+const DEFAULT_FILTERS: Filters = {
+  search: '',
+  category: 'all',
+  status: 'all',
+  together: 'all',
+  genre: '',
+  service: '',
+}
+
+function fromFormValues(values: ItemFormValues) {
+  const rating = Number(values.rottenTomatoesRating)
+  return {
+    title: values.title.trim(),
+    category: values.category,
+    seasonInfo: values.category === 'tv' && values.seasonInfo.trim() ? values.seasonInfo.trim() : undefined,
+    streamingService: values.streamingService.trim() || undefined,
+    genre: values.genre.trim() || undefined,
+    watchTogether: values.watchTogether,
+    rottenTomatoesRating: values.rottenTomatoesRating.trim() && !Number.isNaN(rating) ? rating : undefined,
+    status: values.status,
+    notes: values.notes.trim() || undefined,
+  }
+}
+
+export default function App() {
+  const [items, setItems] = useState<WatchItem[]>(() => {
+    ensureSeeded()
+    return getItems()
+  })
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
+  const [editing, setEditing] = useState<WatchItem | 'new' | null>(null)
+  const canEnrich = hasAnyApiKey()
+
+  const genres = useMemo(() => dedupe(items.map((i) => i.genre)), [items])
+  const services = useMemo(() => dedupe(items.map((i) => i.streamingService)), [items])
+
+  const visible = useMemo(() => {
+    return items
+      .filter((item) => {
+        if (filters.category !== 'all' && item.category !== filters.category) return false
+        if (filters.status !== 'all' && item.status !== filters.status) return false
+        if (filters.together === 'together' && !item.watchTogether) return false
+        if (filters.together === 'separate' && item.watchTogether) return false
+        if (filters.genre && item.genre !== filters.genre) return false
+        if (filters.service && item.streamingService !== filters.service) return false
+        if (filters.search && !item.title.toLowerCase().includes(filters.search.toLowerCase())) return false
+        return true
+      })
+      .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.title.localeCompare(b.title))
+  }, [items, filters])
+
+  const refresh = () => setItems(getItems())
+
+  const handleSave = (values: ItemFormValues) => {
+    const data = fromFormValues(values)
+    if (editing && editing !== 'new') {
+      updateItem(editing.id, data)
+    } else {
+      addItem(data)
+    }
+    setEditing(null)
+    refresh()
+  }
+
+  const handleEnrich = async (item: WatchItem) => {
+    const result = await enrichItem(item)
+    const patch: Partial<WatchItem> = {}
+    if (result.genre) patch.genre = result.genre
+    if (result.streamingService) patch.streamingService = result.streamingService
+    if (typeof result.rottenTomatoesRating === 'number') patch.rottenTomatoesRating = result.rottenTomatoesRating
+    if (Object.keys(patch).length > 0) {
+      updateItem(item.id, patch)
+      refresh()
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-900 pb-16 text-slate-100">
+      <header className="sticky top-0 z-10 border-b border-slate-700/60 bg-slate-900/95 px-4 py-4 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold">Waddayawannawatch</h1>
+            <p className="text-xs text-slate-400">Shared watchlist — shows &amp; movies, together or solo.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditing('new')}
+            className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium hover:bg-indigo-500"
+          >
+            + Add
+          </button>
+        </div>
+      </header>
+
+      <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-4">
+        {!canEnrich && (
+          <p className="rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-400">
+            Add a TMDB and/or OMDb API key to <code>.env.local</code> to enable the ✨ auto-fill action (see README).
+          </p>
+        )}
+
+        <FilterBar filters={filters} genres={genres} services={services} onChange={setFilters} />
+
+        {visible.length === 0 ? (
+          <p className="py-10 text-center text-sm text-slate-500">Nothing matches those filters.</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {visible.map((item) => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                canEnrich={canEnrich}
+                onUpdate={(patch) => {
+                  updateItem(item.id, patch)
+                  refresh()
+                }}
+                onDelete={() => {
+                  if (confirm(`Remove "${item.title}"?`)) {
+                    deleteItem(item.id)
+                    refresh()
+                  }
+                }}
+                onEdit={() => setEditing(item)}
+                onEnrich={() => handleEnrich(item)}
+              />
+            ))}
+          </ul>
+        )}
+      </main>
+
+      {editing && (
+        <ItemForm
+          item={editing === 'new' ? undefined : editing}
+          onCancel={() => setEditing(null)}
+          onSave={handleSave}
+        />
+      )}
+    </div>
+  )
+}
+
+function dedupe(values: (string | undefined)[]): string[] {
+  return Array.from(new Set(values.filter((v): v is string => Boolean(v)))).sort()
+}
