@@ -1,0 +1,70 @@
+import type { Category, WatchStatus } from '../types'
+
+export interface Filters {
+  search: string
+  category: Category | 'all'
+  status: WatchStatus | 'all'
+  together: 'all' | 'together' | 'separate'
+  genre: string
+  service: string
+}
+
+interface Props {
+  filters: Filters
+  genres: string[]
+  services: string[]
+  onChange: (filters: Filters) => void
+}
+
+export function FilterBar({ filters, genres, services, onChange }: Props) {
+  const set = <K extends keyof Filters>(key: K, value: Filters[K]) => onChange({ ...filters, [key]: value })
+
+  const selectClass = 'rounded-lg bg-slate-900 px-2.5 py-2 text-sm ring-1 ring-slate-600'
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      <input
+        value={filters.search}
+        onChange={(e) => set('search', e.target.value)}
+        placeholder="Search titles…"
+        className="min-w-[10rem] flex-1 rounded-lg bg-slate-900 px-3 py-2 text-sm ring-1 ring-slate-600"
+      />
+      <select value={filters.category} onChange={(e) => set('category', e.target.value as Filters['category'])} className={selectClass}>
+        <option value="all">All types</option>
+        <option value="tv">TV shows</option>
+        <option value="movie">Movies</option>
+      </select>
+      <select value={filters.status} onChange={(e) => set('status', e.target.value as Filters['status'])} className={selectClass}>
+        <option value="all">Any status</option>
+        <option value="to_watch">To watch</option>
+        <option value="watching">Watching</option>
+        <option value="watched">Watched</option>
+      </select>
+      <select value={filters.together} onChange={(e) => set('together', e.target.value as Filters['together'])} className={selectClass}>
+        <option value="all">Together or not</option>
+        <option value="together">Watch together</option>
+        <option value="separate">Watch separately</option>
+      </select>
+      {genres.length > 0 && (
+        <select value={filters.genre} onChange={(e) => set('genre', e.target.value)} className={selectClass}>
+          <option value="">Any genre</option>
+          {genres.map((g) => (
+            <option key={g} value={g}>
+              {g}
+            </option>
+          ))}
+        </select>
+      )}
+      {services.length > 0 && (
+        <select value={filters.service} onChange={(e) => set('service', e.target.value)} className={selectClass}>
+          <option value="">Any service</option>
+          {services.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  )
+}
