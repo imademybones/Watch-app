@@ -11,6 +11,20 @@ npm run dev
 
 Open the printed local URL. On a phone, open it in the browser and use "Add to Home Screen" to install it as a standalone app (it's a PWA — works offline, icon and all).
 
+## Shared sync (optional)
+
+Without any setup, your watchlist is stored only on the device you're using — you and your partner each get your own local copy, and edits don't cross devices. To make both of you see the same live list:
+
+1. Create a free project at <https://supabase.com>.
+2. In the project's SQL Editor, paste in and run [`supabase/schema.sql`](./supabase/schema.sql) — this creates the `watch_items` table and turns on realtime updates.
+3. In Project Settings > API, copy the **Project URL** and **anon public** key.
+4. Add them to `.env.local`: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+5. Restart the dev server (or rebuild/redeploy). Both of you should now be pointed at the same Supabase project — either by sharing the deployed app's URL, or by each running it locally with the same `.env.local` values.
+
+Once configured, the header shows "☁️ Synced watchlist", and changes either of you make (add, edit, status, watch-together) show up on the other's screen within a second or two, no refresh needed.
+
+**Security note:** this setup has no login. Anyone who has your Supabase anon key (which ships inside the built app, so technically anyone who has your app's URL and opens dev tools) can read and write your watchlist. That's a reasonable tradeoff for a private family app with nothing sensitive in it, but it's not meant to be handed out publicly. If you want real per-person login instead (e.g. only the two of you can ever connect, even if someone found the key), say so and that's a follow-up build — Supabase Auth with magic-link email is the natural next step.
+
 ## Enriching entries with real data (optional)
 
 By default every item you add has blank genre / streaming service / rating fields — fill them in yourself, or click the ✨ button on a card to look them up automatically. That button needs at least one API key:
@@ -24,25 +38,32 @@ Neither key is required — the app works fully without them, you just do that p
 
 ## Data storage
 
-Everything is stored in the browser's `localStorage`, per device — there's no backend yet. That means your watchlist won't automatically sync between your phone and your wife's; each of you has your own local copy, seeded from the same starting list. If you want a shared, synced list later, the natural next step is swapping `src/storage.ts` for calls to a small backend (e.g. Supabase or Firebase) — the rest of the app doesn't care where the data comes from.
+Data access goes through a small `Repository` interface (`src/data/repositoryTypes.ts`) with two implementations: `localRepository` (browser `localStorage`, per-device only) and `supabaseRepository` (shared Postgres table with realtime sync). `src/data/repository.ts` picks whichever one is configured — see "Shared sync" above to switch on the Supabase one.
 
 ## Project structure
 
 ```
 src/
-  types.ts             # WatchItem data model
-  storage.ts           # localStorage persistence + seeding
-  data/seed.ts          # starting watchlist
+  types.ts                      # WatchItem data model
+  data/
+    repository.ts               # picks local vs. Supabase backend
+    repositoryTypes.ts           # shared Repository interface
+    localRepository.ts          # localStorage implementation
+    supabaseRepository.ts       # Supabase implementation + realtime
+    seed.ts                      # starting watchlist
   services/
-    tmdb.ts            # genre + streaming service lookup
-    omdb.ts             # Rotten Tomatoes rating lookup
-    enrich.ts           # combines both, used by the ✨ button
+    supabaseClient.ts           # Supabase client singleton
+    tmdb.ts                      # genre + streaming service lookup
+    omdb.ts                       # Rotten Tomatoes rating lookup
+    enrich.ts                    # combines both, used by the ✨ button
   components/
     ItemCard.tsx
     ItemForm.tsx
     FilterBar.tsx
     StatusBadge.tsx
   App.tsx
+supabase/
+  schema.sql                     # table + RLS policies + realtime setup
 ```
 
 ## Scripts
