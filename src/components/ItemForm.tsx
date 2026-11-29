@@ -174,7 +174,7 @@ export function ItemForm({ item, onCancel, onSave }: Props) {
         </label>
 
         <div className="flex gap-3">
-          <label className="flex flex-1 flex-col gap-1 text-sm">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
             Category
             <select
               value={values.category}
@@ -185,7 +185,7 @@ export function ItemForm({ item, onCancel, onSave }: Props) {
               <option value="tv">TV show</option>
             </select>
           </label>
-          <label className="flex flex-1 flex-col gap-1 text-sm">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
             Status
             <select
               value={values.status}
@@ -212,7 +212,7 @@ export function ItemForm({ item, onCancel, onSave }: Props) {
         )}
 
         <div className="flex gap-3">
-          <label className="flex flex-1 flex-col gap-1 text-sm">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
             Streaming service(s)
             <input
               placeholder="e.g. Netflix, Disney Plus"
@@ -221,7 +221,7 @@ export function ItemForm({ item, onCancel, onSave }: Props) {
               className="rounded-lg bg-slate-900 px-3 py-2 ring-1 ring-slate-600"
             />
           </label>
-          <label className="flex flex-1 flex-col gap-1 text-sm">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
             Genre
             <input
               value={values.genre}
@@ -232,7 +232,7 @@ export function ItemForm({ item, onCancel, onSave }: Props) {
         </div>
 
         <div className="flex items-end gap-3">
-          <label className="flex flex-1 flex-col gap-1 text-sm">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
             Rotten Tomatoes %
             <input
               type="number"
@@ -243,7 +243,7 @@ export function ItemForm({ item, onCancel, onSave }: Props) {
               className="rounded-lg bg-slate-900 px-3 py-2 ring-1 ring-slate-600"
             />
           </label>
-          <label className="flex flex-1 items-center gap-2 pb-2 text-sm">
+          <label className="flex min-w-0 flex-1 items-center gap-2 pb-2 text-sm">
             <input
               type="checkbox"
               checked={values.watchTogether}
