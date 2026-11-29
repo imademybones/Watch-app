@@ -85,7 +85,10 @@ export default function App() {
   const visible = useMemo(() => {
     return items
       .filter((item) => {
-        if (filters.category !== 'all' && item.category !== filters.category) return false
+        const isDocumentary = item.genre?.toLowerCase() === 'documentary'
+        if (filters.category === 'documentary' && !isDocumentary) return false
+        if (filters.category === 'tv' && (item.category !== 'tv' || isDocumentary)) return false
+        if (filters.category === 'movie' && (item.category !== 'movie' || isDocumentary)) return false
         if (filters.status !== 'all' && item.status !== filters.status) return false
         if (filters.together === 'together' && !item.watchTogether) return false
         if (filters.together === 'separate' && item.watchTogether) return false
